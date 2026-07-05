@@ -1,0 +1,908 @@
+PHANTOMTAROT — COMPLETE SOURCE CODE HANDOFF
+Generated: 7/4/2026
+============================================================
+
+
+# 🚀 PhantomTarot — Deployment & Launch Guide
+
+## Option A: Deploy on Base44 (Recommended — Already Built Here)
+Your app is LIVE on Base44 right now. To publish:
+1. Click "Publish" in the Base44 dashboard top bar
+2. Set a custom domain in Settings → Custom Domain
+3. That's it — Base44 handles hosting, database, auth, and integrations
+
+---
+
+## Option B: Self-Host on Any VPS / Cloud (Vite + Node backend)
+
+### Prerequisites
+- Node.js 18+
+- A Base44 account (for the SDK, database, and AI integrations)
+- OR: swap out base44 SDK for your own backend (Supabase, Firebase, etc.)
+
+### Steps
+```bash
+# 1. Clone / unzip your project
+cd phantom-tarot
+
+# 2. Install dependencies
+npm install
+
+# 3. Set environment variables
+cp .env.example .env
+# Add your BASE44_APP_ID and BASE44_TOKEN
+
+# 4. Build for production
+npm run build
+
+# 5. Preview build locally
+npm run preview
+
+# 6. Deploy dist/ folder to:
+#    - Netlify: drag-drop the dist/ folder
+#    - Vercel: vercel --prod
+#    - Nginx: serve dist/ as static files
+#    - Cloudflare Pages: connect repo, build command: npm run build, output: dist
+```
+
+### Netlify (easiest static host)
+```
+Build command: npm run build
+Publish directory: dist
+```
+Add a netlify.toml:
+```toml
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+```
+
+### Vercel
+```bash
+npm i -g vercel
+vercel --prod
+# Follow prompts: framework = Vite, output = dist
+```
+
+### Docker
+```dockerfile
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+
+FROM nginx:alpine
+COPY --from=builder /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+```
+
+nginx.conf:
+```nginx
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+  index index.html;
+  location / { try_files $uri $uri/ /index.html; }
+}
+```
+
+---
+
+## 🔑 Admin First Login
+1. Register a new account via /register
+2. In Base44 dashboard → Users → set that user's role to "admin"
+3. Log in — you'll now see the Admin tab in your profile dropdown
+
+## ⚙️ First-Time Setup (after login as admin)
+1. Go to /admin → Settings tab
+2. Set Course Price and Subscription Price
+3. Click "Generate 25 Lessons & Tests" (takes ~5 min)
+4. Add products in the Products tab
+5. Invite your first users via Users tab → Invite
+
+## 💳 Payments
+The checkout form collects card info and stores the last 4 digits.
+It does NOT process real payments — orders sit as "pending" until you:
+1. Manually process payment offline / via your payment processor
+2. Then click "Approve" in Admin → Orders to grant access
+
+To integrate real Stripe payments, replace CheckoutForm with Stripe Elements
+and add a backend function to handle payment intents.
+
+## 📋 Routes Reference
+| Route | Page | Access |
+|-------|------|--------|
+| / | Home | Public |
+| /school | Tarot School | course/subscriber + approved, or admin |
+| /school/lesson/:id | Lesson Detail | Same as school (lesson 1 is free) |
+| /community | Community | All (posting requires subscriber + approved) |
+| /shop | Shop | All |
+| /pricing | Pricing | All |
+| /dashboard | Dashboard | Authenticated |
+| /voice-readings | Voice Readings | subscriber + approved, or admin |
+| /profile | Profile | Authenticated |
+| /notifications | Notifications | Authenticated |
+| /certificate | Certificate | Authenticated |
+| /admin | Admin Panel | admin role only |
+| /live | Live Host | subscriber or admin |
+
+
+============================================================
+
+
+────────────────────────────────────────────────────────────
+📦 Project Root
+────────────────────────────────────────────────────────────
+
+FILE: package.json
+```json
+{
+  "name": "phantom-tarot",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@base44/sdk": "^0.8.35",
+    "@base44/vite-plugin": "^1.0.24",
+    "@hello-pangea/dnd": "^17.0.0",
+    "@hookform/resolvers": "^4.1.2",
+    "@radix-ui/react-accordion": "^1.2.3",
+    "@radix-ui/react-alert-dialog": "^1.1.6",
+    "@radix-ui/react-aspect-ratio": "^1.1.2",
+    "@radix-ui/react-avatar": "^1.1.3",
+    "@radix-ui/react-checkbox": "^1.1.4",
+    "@radix-ui/react-collapsible": "^1.1.3",
+    "@radix-ui/react-context-menu": "^2.2.6",
+    "@radix-ui/react-dialog": "^1.1.6",
+    "@radix-ui/react-dropdown-menu": "^2.1.6",
+    "@radix-ui/react-hover-card": "^1.1.6",
+    "@radix-ui/react-label": "^2.1.2",
+    "@radix-ui/react-menubar": "^1.1.6",
+    "@radix-ui/react-navigation-menu": "^1.2.5",
+    "@radix-ui/react-popover": "^1.1.6",
+    "@radix-ui/react-progress": "^1.1.2",
+    "@radix-ui/react-radio-group": "^1.2.3",
+    "@radix-ui/react-scroll-area": "^1.2.3",
+    "@radix-ui/react-select": "^2.1.6",
+    "@radix-ui/react-separator": "^1.1.2",
+    "@radix-ui/react-slider": "^1.2.3",
+    "@radix-ui/react-slot": "^1.1.2",
+    "@radix-ui/react-switch": "^1.1.3",
+    "@radix-ui/react-tabs": "^1.1.3",
+    "@radix-ui/react-toast": "^1.2.2",
+    "@radix-ui/react-toggle": "^1.1.2",
+    "@radix-ui/react-toggle-group": "^1.1.2",
+    "@radix-ui/react-tooltip": "^1.1.8",
+    "@stripe/react-stripe-js": "^3.0.0",
+    "@stripe/stripe-js": "^5.2.0",
+    "@tanstack/react-query": "^5.84.1",
+    "canvas-confetti": "^1.9.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.0.0",
+    "date-fns": "^3.6.0",
+    "embla-carousel-react": "^8.5.2",
+    "framer-motion": "^11.16.4",
+    "html2canvas": "^1.4.1",
+    "input-otp": "^1.4.2",
+    "jspdf": "^4.2.1",
+    "lodash": "^4.17.21",
+    "lucide-react": "^0.475.0",
+    "moment": "^2.30.1",
+    "next-themes": "^0.4.4",
+    "react": "^18.2.0",
+    "react-day-picker": "^8.10.1",
+    "react-dom": "^18.2.0",
+    "react-hook-form": "^7.54.2",
+    "react-hot-toast": "^2.6.0",
+    "react-leaflet": "^4.2.1",
+    "react-markdown": "^9.0.1",
+    "react-quill": "^2.0.0",
+    "react-resizable-panels": "^2.1.7",
+    "react-router-dom": "^6.26.0",
+    "recharts": "^2.15.4",
+    "sonner": "^2.0.1",
+    "tailwind-merge": "^3.0.2",
+    "tailwindcss-animate": "^1.0.7",
+    "three": "^0.171.0",
+    "vaul": "^1.1.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.19.0",
+    "@types/node": "^22.13.5",
+    "@types/react": "^18.2.66",
+    "@types/react-dom": "^18.2.22",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.19.0",
+    "globals": "^15.14.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.2",
+    "vite": "^6.1.0"
+  }
+}
+```
+
+FILE: index.html
+```html
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔮</text></svg>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PhantomTarot — Learn to Read Tarot</title>
+    <meta name="description" content="Master the ancient art of tarot reading with PhantomTarot. 25 comprehensive lessons, AI-graded tests, earn your certification, and join a community of readers." />
+    <meta property="og:title" content="PhantomTarot — Learn to Read Tarot" />
+    <meta property="og:description" content="Master tarot reading with AI-powered lessons, tests, and certification." />
+    <meta property="og:type" content="website" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+```
+
+FILE: tailwind.config.js
+```js
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  darkMode: ["class"],
+  content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
+  theme: {
+    extend: {
+      borderRadius: {
+        lg: 'var(--radius)',
+        md: 'calc(var(--radius) - 2px)',
+        sm: 'calc(var(--radius) - 4px)'
+      },
+      colors: {
+        background: 'hsl(var(--background))',
+        foreground: 'hsl(var(--foreground))',
+        card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
+        popover: { DEFAULT: 'hsl(var(--popover))', foreground: 'hsl(var(--popover-foreground))' },
+        primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+        secondary: { DEFAULT: 'hsl(var(--secondary))', foreground: 'hsl(var(--secondary-foreground))' },
+        muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+        accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
+        destructive: { DEFAULT: 'hsl(var(--destructive))', foreground: 'hsl(var(--destructive-foreground))' },
+        border: 'hsl(var(--border))',
+        input: 'hsl(var(--input))',
+        ring: 'hsl(var(--ring))',
+        sidebar: {
+          DEFAULT: 'hsl(var(--sidebar-background))',
+          foreground: 'hsl(var(--sidebar-foreground))',
+          primary: 'hsl(var(--sidebar-primary))',
+          'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
+          accent: 'hsl(var(--sidebar-accent))',
+          'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
+          border: 'hsl(var(--sidebar-border))',
+          ring: 'hsl(var(--sidebar-ring))'
+        }
+      },
+      fontFamily: {
+        heading: ['var(--font-heading)'],
+        body: ['var(--font-body)'],
+        display: ['var(--font-display)'],
+        mono: ['var(--font-mono)']
+      },
+      keyframes: {
+        'accordion-down': { from: { height: '0' }, to: { height: 'var(--radix-accordion-content-height)' } },
+        'accordion-up': { from: { height: 'var(--radix-accordion-content-height)' }, to: { height: '0' } }
+      },
+      animation: {
+        'accordion-down': 'accordion-down 0.2s ease-out',
+        'accordion-up': 'accordion-up 0.2s ease-out'
+      }
+    }
+  },
+  plugins: [require("tailwindcss-animate")],
+}
+```
+
+FILE: vite.config.js
+```js
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import path from 'path'
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
+  },
+})
+```
+
+FILE: postcss.config.js
+```js
+export default {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+}
+```
+
+
+────────────────────────────────────────────────────────────
+🎨 Styles & Entry
+────────────────────────────────────────────────────────────
+
+FILE: src/index.css
+```css
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 270 15% 5%;
+    --foreground: 45 20% 90%;
+    --card: 270 15% 8%;
+    --card-foreground: 45 20% 90%;
+    --popover: 270 15% 8%;
+    --popover-foreground: 45 20% 90%;
+    --primary: 280 60% 55%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 270 15% 14%;
+    --secondary-foreground: 45 20% 90%;
+    --muted: 270 15% 14%;
+    --muted-foreground: 270 10% 55%;
+    --accent: 45 80% 55%;
+    --accent-foreground: 270 15% 5%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 270 15% 18%;
+    --input: 270 15% 14%;
+    --ring: 280 60% 55%;
+    --radius: 0.75rem;
+    --font-heading: 'Cinzel', serif;
+    --font-body: 'Inter', sans-serif;
+    --font-display: 'Cormorant Garamond', serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sidebar-background: 270 15% 6%;
+    --sidebar-foreground: 45 20% 90%;
+    --sidebar-primary: 280 60% 55%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 270 15% 12%;
+    --sidebar-accent-foreground: 45 20% 90%;
+    --sidebar-border: 270 15% 18%;
+    --sidebar-ring: 280 60% 55%;
+  }
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground font-body; }
+}
+
+.phantom-glow { box-shadow: 0 0 30px rgba(147,51,234,0.3), 0 0 60px rgba(147,51,234,0.1); }
+.gold-glow { box-shadow: 0 0 20px rgba(234,179,8,0.3), 0 0 40px rgba(234,179,8,0.1); }
+
+.card-flip { perspective: 1000px; }
+.card-flip-inner { transition: transform 0.8s cubic-bezier(0.4,0,0.2,1); transform-style: preserve-3d; }
+.card-flip-inner.flipped { transform: rotateY(180deg); }
+.card-front, .card-back { backface-visibility: hidden; }
+.card-back { transform: rotateY(180deg); }
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+.star { animation: twinkle var(--duration, 3s) ease-in-out infinite; animation-delay: var(--delay, 0s); }
+
+.gradient-text {
+  background: linear-gradient(135deg, #c084fc, #e9d5ff, #fbbf24);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: hsl(270 15% 5%); }
+::-webkit-scrollbar-thumb { background: hsl(270 15% 20%); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(280 60% 40%); }
+```
+
+FILE: src/main.jsx
+```jsx
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import App from './App.jsx'
+import './index.css'
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+)
+```
+
+
+────────────────────────────────────────────────────────────
+🗺️ Router (src/App.jsx)
+────────────────────────────────────────────────────────────
+
+FILE: src/App.jsx
+```jsx
+import { Toaster } from "@/components/ui/toaster"
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClientInstance } from '@/lib/query-client'
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
+import PageNotFound from './lib/PageNotFound';
+import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import UserNotRegisteredError from '@/components/UserNotRegisteredError';
+import ScrollToTop from './components/ScrollToTop';
+import ProtectedRoute from '@/components/ProtectedRoute';
+
+import Login from '@/pages/Login';
+import Register from '@/pages/Register';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
+
+import MainLayout from '@/components/layout/MainLayout';
+import Home from '@/pages/Home';
+import School from '@/pages/School';
+import LessonDetail from '@/pages/LessonDetail';
+import Community from '@/pages/Community';
+import Shop from '@/pages/Shop';
+import Pricing from '@/pages/Pricing';
+import Profile from '@/pages/Profile';
+import Notifications from '@/pages/Notifications';
+import Certificate from '@/pages/Certificate';
+import Admin from '@/pages/Admin';
+import LiveHost from '@/pages/LiveHost';
+import Dashboard from '@/pages/Dashboard';
+import VoiceReadings from '@/pages/VoiceReadings';
+
+const AuthenticatedApp = () => {
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+
+  if (isLoadingPublicSettings || isLoadingAuth) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-background">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-purple-300/20 border-t-purple-500 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-sm text-muted-foreground font-heading">PhantomTarot</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (authError) {
+    if (authError.type === 'user_not_registered') return <UserNotRegisteredError />;
+    else if (authError.type === 'auth_required') { navigateToLogin(); return null; }
+  }
+
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/school" element={<School />} />
+          <Route path="/school/lesson/:id" element={<LessonDetail />} />
+          <Route path="/community" element={<Community />} />
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/pricing" element={<Pricing />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/certificate" element={<Certificate />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/live" element={<LiveHost />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/voice-readings" element={<VoiceReadings />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<PageNotFound />} />
+    </Routes>
+  );
+};
+
+function App() {
+  return (
+    <AuthProvider>
+      <QueryClientProvider client={queryClientInstance}>
+        <Router>
+          <ScrollToTop />
+          <AuthenticatedApp />
+        </Router>
+        <Toaster />
+      </QueryClientProvider>
+    </AuthProvider>
+  )
+}
+
+export default App
+```
+
+
+────────────────────────────────────────────────────────────
+📄 Pages
+────────────────────────────────────────────────────────────
+
+FILE: src/pages/Home.jsx
+NOTE: Landing page with PhantomReader AI, FeaturedCards, feature grid, and featured content section.
+
+FILE: src/pages/Dashboard.jsx
+NOTE: User dashboard: membership status, course progress bar, recent notifications, test activity, quick links.
+
+FILE: src/pages/School.jsx
+NOTE: Tarot course page. Gated: requires tier=course|subscriber AND is_approved=true OR admin. Shows progress tracker, pending approval state, lesson grid by level.
+
+FILE: src/pages/LessonDetail.jsx
+NOTE: Individual lesson. Renders Markdown content, Reader's Script, and LessonTest component (AI-graded).
+
+FILE: src/pages/Community.jsx
+NOTE: Video sharing hub. Posting/going live requires tier=subscriber AND is_approved. Shows live sessions, video grid, social share.
+
+FILE: src/pages/Shop.jsx
+NOTE: Product catalog with category filter, cart, and order placement.
+
+FILE: src/pages/Pricing.jsx
+NOTE: Plan comparison (Free / Course $25 / Subscriber $10/mo). Opens CheckoutForm on selection. Shows pending approval notice. Referral link copy.
+
+FILE: src/pages/Profile.jsx
+NOTE: User profile: avatar upload, display name/bio, stats (lessons, tests, videos, followers), password change, certificate link.
+
+FILE: src/pages/Notifications.jsx
+NOTE: Notification inbox with mark-read / mark-all-read.
+
+FILE: src/pages/Certificate.jsx
+NOTE: Renders Beginner/Intermediate/Advanced certificate based on passed lessons count.
+
+FILE: src/pages/Admin.jsx
+NOTE: Admin dashboard (admin role only). Tabs: Users, Lessons, Products, Orders, Featured, Settings.
+
+FILE: src/pages/LiveHost.jsx
+NOTE: Live streaming host page. Subscriber-only. Webcam capture, creates LiveSession entity, polls viewer count, end session.
+
+FILE: src/pages/VoiceReadings.jsx
+NOTE: AI voice tarot readings. Subscriber-only. Spread selector, question selector/custom input, generates text via LLM then audio via GenerateSpeech.
+
+
+────────────────────────────────────────────────────────────
+🧩 Components
+────────────────────────────────────────────────────────────
+
+FILE: src/components/layout/MainLayout.jsx
+NOTE: App shell: sticky header with nav, user dropdown (tier badge), mobile sheet menu, animated star background, footer. Loads user+profile on mount, polls notifications, runs useDailyReading hook. Passes {user, profile, setProfile, loadUser} via Outlet context.
+
+FILE: src/components/checkout/CheckoutForm.jsx
+NOTE: Modal checkout dialog. Collects name, email, phone, billing address, card number (last4 stored), expiry, CVV. Creates Order (status=pending, is_approved=false) and sets UserProfile.pending_tier. Admin must approve to grant access.
+
+FILE: src/components/tarot/PhantomReader.jsx
+NOTE: AI tarot reader widget. 5 reading types. Calls InvokeLLM to pull 3 cards with positions, orientations, meanings, overall message, and advice.
+
+FILE: src/components/tarot/FeaturedCards.jsx
+NOTE: Flip-card grid of 8 Major Arcana cards. Loads from TarotCard entity, falls back to hardcoded data.
+
+FILE: src/components/school/LessonTest.jsx
+NOTE: AI-graded test form. Sends all Q&A to InvokeLLM for grading. Saves TestResult, updates UserProfile (lessons_completed, tests_passed, level, certificate_level) on pass.
+
+FILE: src/components/community/LiveSessionCard.jsx
+NOTE: Live session viewer card. Join/leave updates viewer_count on LiveSession entity.
+
+FILE: src/components/admin/AdminUsers.jsx
+NOTE: Admin: list users/profiles, invite new users (email + role), toggle active status, change tier via dropdown.
+
+FILE: src/components/admin/AdminOrders.jsx
+NOTE: Admin orders panel. Expandable rows show full customer details (name, email, phone, billing address, card last4, subscription type, next billing date). Approve button grants tier+is_approved on UserProfile, marks order paid, sends notification.
+
+FILE: src/components/admin/AdminLessons.jsx
+NOTE: Admin: create/edit/delete lessons. AI generation via InvokeLLM (Claude Sonnet). Auto-creates Test entity with questions. Publish/unpublish toggle.
+
+FILE: src/components/admin/AdminProducts.jsx
+NOTE: Admin: CRUD for shop products. Image upload, category, price, stock toggle, featured toggle.
+
+FILE: src/components/admin/AdminFeatured.jsx
+NOTE: Admin: manage featured content spotlight items (tiktok_performer, featured_card, product_spotlight, community_highlight). Image upload, active toggle.
+
+FILE: src/components/admin/AdminSettings.jsx
+NOTE: Admin: site settings (payment key, prices, announcements). Send daily readings to all eligible users. Generate all 25 lessons + 10 premium lessons in batch via AI.
+
+
+────────────────────────────────────────────────────────────
+🔧 Lib & Hooks
+────────────────────────────────────────────────────────────
+
+FILE: src/api/base44Client.js
+NOTE: Pre-initialized Base44 SDK client. All entity/auth/integration calls go through this.
+
+FILE: src/lib/AuthContext.jsx
+NOTE: Auth context provider. Checks app public settings, handles auth_required and user_not_registered states.
+
+FILE: src/lib/query-client.js
+NOTE: TanStack Query client instance.
+
+FILE: src/lib/app-params.js
+NOTE: Runtime app params (appId, token) injected by Base44 platform.
+
+FILE: src/hooks/useDailyReading.js
+NOTE: Hook called in MainLayout. On mount for course/subscriber users: checks if daily reading notification already sent today; if not, calls InvokeLLM to generate a personalized card reading and creates a Notification.
+
+FILE: src/components/ProtectedRoute.jsx
+NOTE: Route guard. Renders <Outlet /> if authenticated, else unauthenticatedElement.
+
+FILE: src/components/ScrollToTop.jsx
+NOTE: Scrolls to top on route change.
+
+FILE: src/components/UserNotRegisteredError.jsx
+NOTE: Shown when user is authenticated but not registered for this app.
+
+
+────────────────────────────────────────────────────────────
+🗄️ Database Entities (base44/entities/)
+────────────────────────────────────────────────────────────
+
+FILE: base44/entities/UserProfile.jsonc
+```json
+{
+  "name": "UserProfile",
+  "type": "object",
+  "properties": {
+    "user_id": { "type": "string" },
+    "display_name": { "type": "string" },
+    "bio": { "type": "string" },
+    "avatar_url": { "type": "string" },
+    "tier": { "type": "string", "enum": ["free","course","subscriber"], "default": "free" },
+    "is_approved": { "type": "boolean", "default": false },
+    "pending_tier": { "type": "string" },
+    "level": { "type": "string", "enum": ["None","Beginner","Intermediate","Advanced"], "default": "None" },
+    "lessons_completed": { "type": "number", "default": 0 },
+    "tests_passed": { "type": "number", "default": 0 },
+    "referral_code": { "type": "string" },
+    "referral_count": { "type": "number", "default": 0 },
+    "free_lessons_earned": { "type": "number", "default": 0 },
+    "is_active": { "type": "boolean", "default": true },
+    "certificate_level": { "type": "string" },
+    "followers_count": { "type": "number", "default": 0 },
+    "following_count": { "type": "number", "default": 0 }
+  },
+  "required": ["user_id"]
+}
+```
+
+FILE: base44/entities/Order.jsonc
+```json
+{
+  "name": "Order",
+  "type": "object",
+  "properties": {
+    "user_id": { "type": "string" },
+    "items": { "type": "string" },
+    "total": { "type": "number" },
+    "status": { "type": "string", "enum": ["pending","paid","shipped","delivered","cancelled"], "default": "pending" },
+    "is_approved": { "type": "boolean", "default": false },
+    "payment_method": { "type": "string" },
+    "shipping_address": { "type": "string" },
+    "customer_name": { "type": "string" },
+    "customer_email": { "type": "string" },
+    "customer_phone": { "type": "string" },
+    "billing_address": { "type": "string" },
+    "card_last4": { "type": "string" },
+    "subscription_type": { "type": "string" },
+    "next_billing_date": { "type": "string" }
+  },
+  "required": ["user_id","total"]
+}
+```
+
+FILE: base44/entities/Lesson.jsonc
+```json
+{
+  "name": "Lesson",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string" },
+    "lesson_number": { "type": "number" },
+    "level": { "type": "string", "enum": ["Beginner","Intermediate","Advanced"] },
+    "description": { "type": "string" },
+    "content": { "type": "string" },
+    "script": { "type": "string" },
+    "video_url": { "type": "string" },
+    "is_published": { "type": "boolean", "default": true },
+    "related_cards": { "type": "string" }
+  },
+  "required": ["title","lesson_number","level"]
+}
+```
+
+FILE: base44/entities/Test.jsonc
+```json
+{
+  "name": "Test",
+  "type": "object",
+  "properties": {
+    "lesson_id": { "type": "string" },
+    "title": { "type": "string" },
+    "level": { "type": "string", "enum": ["Beginner","Intermediate","Advanced"] },
+    "questions": { "type": "string" },
+    "passing_score": { "type": "number", "default": 70 }
+  },
+  "required": ["lesson_id","title"]
+}
+```
+
+FILE: base44/entities/TestResult.jsonc
+```json
+{
+  "name": "TestResult",
+  "type": "object",
+  "properties": {
+    "user_id": { "type": "string" },
+    "test_id": { "type": "string" },
+    "lesson_id": { "type": "string" },
+    "score": { "type": "number" },
+    "answers": { "type": "string" },
+    "passed": { "type": "boolean" },
+    "feedback": { "type": "string" },
+    "attempt_number": { "type": "number", "default": 1 }
+  },
+  "required": ["user_id","test_id","score"]
+}
+```
+
+FILE: base44/entities/Product.jsonc
+```json
+{
+  "name": "Product",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "price": { "type": "number" },
+    "category": { "type": "string", "enum": ["Tarot Decks","Crystals & Stones","Tea & Herbs","Spiritual Relics","Accessories","Other"] },
+    "image_url": { "type": "string" },
+    "in_stock": { "type": "boolean", "default": true },
+    "featured": { "type": "boolean", "default": false },
+    "stock_quantity": { "type": "number", "default": 0 }
+  },
+  "required": ["name","price","category"]
+}
+```
+
+FILE: base44/entities/TarotCard.jsonc
+```json
+{
+  "name": "TarotCard",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "arcana": { "type": "string", "enum": ["Major","Minor"] },
+    "suit": { "type": "string", "enum": ["Wands","Cups","Swords","Pentacles","None"] },
+    "number": { "type": "number" },
+    "upright_meaning": { "type": "string" },
+    "reversed_meaning": { "type": "string" },
+    "description": { "type": "string" },
+    "keywords": { "type": "string" },
+    "image_url": { "type": "string" },
+    "element": { "type": "string" },
+    "zodiac": { "type": "string" }
+  },
+  "required": ["name","arcana"]
+}
+```
+
+FILE: base44/entities/Notification.jsonc
+```json
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "user_id": { "type": "string" },
+    "title": { "type": "string" },
+    "message": { "type": "string" },
+    "type": { "type": "string", "enum": ["lesson","test","order","follow","system","referral"] },
+    "is_read": { "type": "boolean", "default": false },
+    "link": { "type": "string" }
+  },
+  "required": ["user_id","title","message"]
+}
+```
+
+FILE: base44/entities/VideoPost.jsonc
+```json
+{
+  "name": "VideoPost",
+  "type": "object",
+  "properties": {
+    "user_id": { "type": "string" },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "video_url": { "type": "string" },
+    "thumbnail_url": { "type": "string" },
+    "is_live": { "type": "boolean", "default": false },
+    "likes_count": { "type": "number", "default": 0 },
+    "views_count": { "type": "number", "default": 0 },
+    "is_approved": { "type": "boolean", "default": true },
+    "is_featured": { "type": "boolean", "default": false }
+  },
+  "required": ["user_id","title"]
+}
+```
+
+FILE: base44/entities/LiveSession.jsonc
+```json
+{
+  "name": "LiveSession",
+  "type": "object",
+  "properties": {
+    "host_id": { "type": "string" },
+    "host_name": { "type": "string" },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "status": { "type": "string", "enum": ["live","ended"], "default": "live" },
+    "viewer_count": { "type": "number", "default": 0 },
+    "offer_sdp": { "type": "string" },
+    "ice_candidates": { "type": "string" }
+  },
+  "required": ["host_id","title"]
+}
+```
+
+FILE: base44/entities/Follow.jsonc
+```json
+{
+  "name": "Follow",
+  "type": "object",
+  "properties": {
+    "follower_id": { "type": "string" },
+    "following_id": { "type": "string" }
+  },
+  "required": ["follower_id","following_id"]
+}
+```
+
+FILE: base44/entities/FeaturedContent.jsonc
+```json
+{
+  "name": "FeaturedContent",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "content_type": { "type": "string", "enum": ["tiktok_performer","featured_card","product_spotlight","community_highlight"] },
+    "image_url": { "type": "string" },
+    "link_url": { "type": "string" },
+    "is_active": { "type": "boolean", "default": true }
+  },
+  "required": ["title","content_type"]
+}
+```
+
+FILE: base44/entities/SiteSettings.jsonc
+```json
+{
+  "name": "SiteSettings",
+  "type": "object",
+  "properties": {
+    "setting_key": { "type": "string" },
+    "setting_value": { "type": "string" },
+    "description": { "type": "string" }
+  },
+  "required": ["setting_key","setting_value"]
+}
+```
+
